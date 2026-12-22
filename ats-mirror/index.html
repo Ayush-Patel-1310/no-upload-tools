@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ATS Mirror</title>
+<meta name="description" content="Resume intelligence. Upload once and see how 12 hiring systems interpret your resume, why their scores differ and what to change. Runs entirely in your browser.">
+<meta name="theme-color" content="#090807">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,400&family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090807'/%3E%3Crect x='7' y='6' width='9' height='20' rx='1' fill='%23d9b98c'/%3E%3Crect x='16.5' y='6.5' width='8' height='19' rx='1' fill='none' stroke='%23d9b98c' stroke-opacity='.55'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ============ SCREEN 01 · LANDING ============ -->
+<section class="screen landing" id="landing" aria-label="Upload your resume">
+  <div class="grid-bg" aria-hidden="true"></div>
+  <div class="beam" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="wordmark" href="./" aria-label="ATS Mirror home">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="2" width="9.5" height="22" rx="1" fill="#d9b98c"/><rect x="13.5" y="2.5" width="9" height="21" rx="1" fill="none" stroke="#d9b98c" stroke-opacity=".5"/><path d="M5.5 7h4.5M5.5 10h4.5M5.5 13h3" stroke="#090807" stroke-width="1.2"/><path d="M16 7h4.5M16 10h4.5M17.5 13h3" stroke="#d9b98c" stroke-opacity=".45" stroke-width="1.2"/></svg>
+      <span><b>ATS</b> <i>Mirror</i></span>
+    </a>
+    <span class="label">Resume intelligence system · v1</span>
+    <a class="label" href="https://ayushpatel.co.in/" style="text-decoration:none">by Ayush Patel ↗</a>
+  </header>
+
+  <div class="intro">
+    <span class="chapter">Resume intelligence system</span>
+    <h1 class="display">Your resume has <em>12 different</em> personalities.</h1>
+    <p class="lede">Upload it once. See how twelve hiring systems interpret the same page, why their scores disagree, and what to change next.</p>
+
+    <form class="upload" id="uploadForm" novalidate>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-describedby="dropHint">
+        <div class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 20h16"/></svg></div>
+        <div class="t" id="dropText">
+          <b>Drop your resume here</b>
+          <span id="dropHint">or click to choose a file · up to 10 MB</span>
+        </div>
+        <div class="fmts" aria-label="Accepted formats"><span>PDF</span><span>DOCX</span><span>TXT</span></div>
+        <input type="file" id="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+
+      <details class="details" id="jobDetails">
+        <summary>
+          <span><span class="label sand">Optional</span><br>Add the job you're targeting</span>
+          <span class="plus" aria-hidden="true">+</span>
+        </summary>
+        <div class="body">
+          <p class="muted" style="margin:0;font-size:13px">A job description unlocks job-specific keyword matching, so these systems can score you fully:</p>
+          <div class="unlock"><span>Jobscan</span><span>LinkedIn</span><span>Taleo</span><span>iCIMS</span><span>SuccessFactors</span><span>Zoho</span></div>
+          <div class="field"><label for="title"><span class="label">Target job title</span><span class="label">optional</span></label><input id="title" type="text" placeholder="e.g. Product Manager" autocomplete="off"></div>
+          <div class="field"><label for="jd"><span class="label">Job description</span><span class="label" id="jdCount">optional</span></label><textarea id="jd" placeholder="Paste the full job description"></textarea></div>
+        </div>
+      </details>
+
+      <div class="cta-row">
+        <button class="btn primary" id="go" type="submit" disabled>Analyse my resume <span class="arrow" aria-hidden="true">→</span></button>
+        <div class="privacy-line"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Your resume is processed entirely in this browser tab. Nothing is uploaded or stored.</span></div>
+      </div>
+    </form>
+  </div>
+
+  <div class="mirror" id="mirror" aria-hidden="true">
+    <div class="mirror-caption"><span class="label">One document · twelve readers</span></div>
+    <svg class="links" id="mirrorLinks"></svg>
+    <div class="doc" id="mirrorDoc"><i class="h"></i><i></i><i style="width:82%"></i><i style="width:64%"></i><i class="s"></i><i></i><i style="width:88%"></i><i style="width:70%"></i><i class="s"></i><i style="width:76%"></i><span class="fname" id="mirrorName">your_resume.pdf</span></div>
+    <div id="mirrorNodes"></div>
+    <div class="lens-key" id="lensKey"></div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 02 · ANALYSIS LAB ============ -->
+<section class="screen lab" id="lab" aria-live="polite" aria-label="Analysing your resume">
+  <header class="topbar" style="position:absolute;left:var(--gutter);right:var(--gutter);top:0">
+    <span class="wordmark"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="2" width="9.5" height="22" rx="1" fill="#d9b98c"/><rect x="13.5" y="2.5" width="9" height="21" rx="1" fill="none" stroke="#d9b98c" stroke-opacity=".5"/></svg><span><b>ATS</b> <i>Mirror</i></span></span>
+    <span class="label" id="labFile"></span>
+  </header>
+  <div class="field-chaos" id="chaos" aria-hidden="true"></div>
+  <div>
+    <span class="chapter">The lab</span>
+    <h2 class="h2">Different systems. <em>Different rules.</em></h2>
+    <p class="lede" id="labLede">Let's see what each of them finds.</p>
+    <ol class="stages" id="stages"></ol>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<div class="results" id="results">
+  <aside class="side" aria-label="Report navigation">
+    <a class="wordmark" href="./"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="2" width="9.5" height="22" rx="1" fill="#d9b98c"/><rect x="13.5" y="2.5" width="9" height="21" rx="1" fill="none" stroke="#d9b98c" stroke-opacity=".5"/></svg><span><b>ATS</b> <i>Mirror</i></span></a>
+    <nav id="sideNav"></nav>
+    <div class="prog">
+      <span class="label">Report read</span>
+      <div class="bar"><i id="readBar"></i></div>
+      <div class="file" id="sideFile"></div>
+      <button class="btn small" id="rerunSide" style="margin-top:14px" type="button">↺ New analysis</button>
+    </div>
+  </aside>
+  <nav class="mnav" id="mNav" aria-label="Report sections"></nav>
+  <main class="main" id="report"></main>
+</div>
+
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <div class="scrim" data-close></div>
+  <div class="panel" id="drawerPanel" tabindex="-1"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="extract.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
