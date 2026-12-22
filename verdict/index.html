@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Verdict</title>
+<meta name="description" content="Map your idea across seven lenses and get a build, reshape or park verdict. Runs entirely in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%233b2bff' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#f4f1e9; --card:#fbfaf5; --ink:#141312; --ink2:#3e3b36; --mut:#7a746b; --line:#d6cfc0;
+    --acc:#3b2bff; --acc-ink:#2a1fd1; --acc-soft:#e7e4ff;
+    --good:#1d7a4c; --warn:#9a5b00; --crit:#bf2f1a; --track:#e6e0d3;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
+  }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+    --paper:#121212; --card:#1a1a19; --ink:#f2efe7; --ink2:#cfc9bd; --mut:#8d877d; --line:#33312d;
+    --acc:#8b80ff; --acc-ink:#a79fff; --acc-soft:#25214d; --good:#4cc488; --warn:#e3a145; --crit:#ff7a62; --track:#2a2926; } }
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+  .mono{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  .bar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+  .bar .wrap{display:flex;gap:22px;align-items:center;height:46px;color:var(--mut)}
+  .logo{font:800 17px var(--sans);letter-spacing:-.04em;color:var(--ink);text-transform:none}
+  .logo b{color:var(--acc)}
+  .sp{flex:1}
+  .live{color:var(--good)}
+  /* hero */
+  .hero{padding:56px 0 30px}
+  .eyebrow{color:var(--mut)} .eyebrow b{color:var(--acc-ink);font-weight:600}
+  .q1{margin-top:24px;font:800 clamp(24px,4vw,48px)/1.02 var(--sans);letter-spacing:-.05em;color:var(--mut)}
+  .q1 s{text-decoration-color:var(--acc);text-decoration-thickness:.1em}
+  h1{font:800 clamp(48px,8.4vw,120px)/.92 var(--sans);letter-spacing:-.055em;margin-top:10px}
+  h1 em{color:var(--acc);font-style:normal}
+  .lede{display:grid;grid-template-columns:1.15fr 1fr;gap:40px;margin-top:34px;align-items:end}
+  .lede p{font-size:19px;line-height:1.45;color:var(--ink2);max-width:600px}
+  .ex{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  /* buttons */
+  .btn{font:700 14px var(--sans);padding:11px 16px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;border-radius:2px}
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  /* maps */
+  .map{border-top:1px solid var(--ink);margin-top:40px;padding-top:16px;display:grid;grid-template-columns:300px 1fr;gap:36px}
+  .mh .n{font:800 58px/.85 var(--sans);color:var(--acc)}
+  .mh h2{font:800 30px/1.05 var(--sans);letter-spacing:-.045em;margin-top:8px}
+  .mh p{color:var(--mut);font-size:14.5px;margin-top:8px}
+  .mh .neg{margin-top:12px;padding:10px 12px;border-left:3px solid var(--acc);background:var(--acc-soft);color:var(--ink);font-size:14px}
+  .mh .neg b{display:block;font:600 10.5px var(--mono);letter-spacing:.12em;color:var(--acc-ink);margin-bottom:2px}
+  .fields{display:grid;gap:16px}
+  .f label{display:block;font-weight:700;font-size:15px;letter-spacing:-.01em}
+  .f small{display:block;color:var(--mut);font-size:13px;margin:1px 0 6px}
+  .f.not label:before{content:"NOT · ";font:600 11px var(--mono);letter-spacing:.1em;color:var(--acc-ink)}
+  textarea,input[type=text]{width:100%;padding:12px 14px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:2px;font:400 15px/1.5 var(--sans);resize:vertical}
+  textarea{min-height:70px}
+  .scale{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+  .scale button{font:600 12.5px/1.25 var(--sans);padding:9px 6px;border:0;border-right:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-align:left;min-height:52px}
+  .scale button:last-child{border-right:0}
+  .scale button span{display:block;font:600 10px var(--mono);color:var(--mut);margin-bottom:2px}
+  .scale button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+  .scale button[aria-pressed="true"] span{color:var(--paper);opacity:.7}
+  /* report */
+  #report{border-top:2px solid var(--ink);margin-top:56px;padding-top:18px}
+  .rh{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+  .rh .n{font:800 58px/.85 var(--sans);color:var(--acc)}
+  .rh h2{font:800 clamp(28px,3.6vw,44px)/1 var(--sans);letter-spacing:-.05em}
+  .verdict{display:grid;grid-template-columns:1.2fr 1fr;gap:0;border:1px solid var(--ink);margin-top:20px}
+  .vbig{padding:24px;border-right:1px solid var(--ink)}
+  .vbig .mono{color:var(--mut)}
+  .vword{font:800 clamp(64px,9vw,120px)/.85 var(--sans);letter-spacing:-.04em;margin-top:8px}
+  .vword.build{color:var(--good)} .vword.reshape{color:var(--warn)} .vword.park{color:var(--crit)}
+  .vbig p{margin-top:12px;color:var(--ink2);max-width:520px}
+  .vstats{display:grid;grid-template-rows:repeat(3,1fr)}
+  .vstats div{padding:14px 20px;border-bottom:1px solid var(--ink)}
+  .vstats div:last-child{border-bottom:0}
+  .vstats b{display:block;font:800 34px/1 var(--sans);letter-spacing:-.05em;margin-top:4px;text-transform:none;color:var(--ink)}
+  h3{font:800 22px/1.1 var(--sans);letter-spacing:-.035em;margin:36px 0 12px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+  h3 .mono{color:var(--mut)}
+  /* metric map chart */
+  .chart{position:relative;border:1px solid var(--line);background:var(--card);padding:18px 18px 10px}
+  .row{display:grid;grid-template-columns:150px 1fr 120px;gap:14px;align-items:center;height:40px;position:relative}
+  .row .lab{font-weight:700;font-size:14.5px;letter-spacing:-.01em}
+  .track{position:relative;height:14px;background:var(--track);border-radius:0 4px 4px 0}
+  .fill{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;transition:width .35s}
+  .thr{position:absolute;top:-6px;bottom:-6px;width:0;border-left:1.5px dashed var(--ink2);opacity:.55}
+  .st{font:600 12px var(--mono);letter-spacing:.04em;display:flex;gap:6px;align-items:center;color:var(--ink2)}
+  .st i{font-style:normal;font-weight:800}
+  .axis{display:grid;grid-template-columns:150px 1fr 120px;gap:14px;margin-top:6px}
+  .ticks{position:relative;height:16px;font:500 10.5px var(--mono);color:var(--mut)}
+  .ticks span{position:absolute;transform:translateX(-50%)}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font:500 12.5px/1.4 var(--sans);padding:8px 10px;border-radius:3px;max-width:280px;opacity:0;transition:opacity .12s;z-index:3}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:var(--ink2)}
+  .legend span{display:flex;gap:6px;align-items:center}
+  .legend b{width:12px;height:12px;border-radius:2px;display:inline-block}
+  details.tbl{margin-top:10px} details.tbl summary{cursor:pointer;color:var(--mut)}
+  details.tbl table{border-collapse:collapse;margin-top:8px;font-size:14px}
+  details.tbl td,details.tbl th{padding:4px 14px 4px 0;text-align:left;border-bottom:1px solid var(--line)}
+  /* cards */
+  .fix{display:grid;grid-template-columns:60px 1fr;gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+  .fix .k{font:800 40px/.9 var(--sans);color:var(--acc)}
+  .fix h4{font:800 18px/1.2 var(--sans);letter-spacing:-.03em}
+  .fix p{color:var(--ink2);font-size:14.5px;margin-top:4px}
+  .fix .ask{margin-top:8px;font-size:14px;padding:8px 10px;background:var(--acc-soft);border-left:3px solid var(--acc)}
+  .pos{font:800 clamp(22px,2.6vw,30px)/1.3 var(--sans);padding:22px 24px;border:1px solid var(--ink);background:var(--card)}
+  .pos b{font-style:normal;font-family:var(--sans);font-weight:800;letter-spacing:-.02em}
+  .plan{counter-reset:p;list-style:none;padding:0}
+  .plan li{counter-increment:p;display:grid;grid-template-columns:70px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .plan li:before{content:"Day " counter(p);font:600 11px var(--mono);letter-spacing:.1em;color:var(--acc-ink);padding-top:4px}
+  .plan li:nth-child(1):before{content:"Day 1–2"} .plan li:nth-child(2):before{content:"Day 3–5"} .plan li:nth-child(3):before{content:"Day 6–9"} .plan li:nth-child(4):before{content:"Day 10–12"} .plan li:nth-child(5):before{content:"Day 13–14"}
+  .empty{padding:30px;border:1px dashed var(--line);color:var(--mut);text-align:center;margin-top:20px}
+  .actions{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--ink);padding:12px 0;margin-top:34px}
+  .actions .wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  footer{padding:40px 0 60px;color:var(--mut);font-size:13px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--paper);padding:10px 16px;font:600 13px var(--sans);transition:transform .25s;z-index:9}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+  @media (max-width:860px){
+    .wrap{padding:0 16px}
+    .lede,.map,.verdict{grid-template-columns:1fr}
+    .ex{justify-content:flex-start}
+    .vbig{border-right:0;border-bottom:1px solid var(--ink)}
+    .scale{grid-template-columns:1fr}
+    .scale button{border-right:0;border-bottom:1px solid var(--ink);min-height:0}
+    .scale button:last-child{border-bottom:0}
+    .row,.axis{grid-template-columns:96px 1fr 84px;gap:8px}
+    .row .lab{font-size:13px}
+    .actions{position:static}
+    .bar .hide-s{display:none}
+  }
+  @media print{ .bar,.actions,.hero,#maps,.toast{display:none!important} body{background:#fff} }
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap mono">
+  <span class="logo">verdict<b>●</b></span><span class="hide-s">idea → build · reshape · park</span>
+  <span class="sp"></span><span class="live" id="netc">● 0 network requests</span><span class="hide-s">nothing stored</span>
+</div></div>
+
+<main class="wrap">
+  <header class="hero">
+    <div class="eyebrow mono">Vol. 03 — <b>the negative-space framework</b> — runs entirely in this tab</div>
+    <div class="q1"><s>what are you building, and for whom?</s></div>
+    <h1>who is it <em>not</em> for?</h1>
+    <div class="lede">
+      <p>Map your idea across seven lenses: pain, person, promise, proof, path, price and durability. Each one comes with the question most founders skip. You get a metric map, a verdict (build, reshape or park), and exactly what to change. No AI, no server: your idea never leaves this page.</p>
+      <div class="ex"><button class="btn ghost" id="exG">Try a generic idea</button><button class="btn ghost" id="exS">Try the same idea, reshaped</button><button class="btn ghost" id="clr">Clear</button></div>
+    </div>
+  </header>
+  <div id="maps"></div>
+  <section id="report"></section>
+</main>
+
+<div class="actions"><div class="wrap">
+  <button class="btn" id="md">Copy report as Markdown</button>
+  <button class="btn ghost" id="pr">Print / Save PDF</button>
+  <button class="btn ghost" id="pp">Copy the AI-council prompt</button>
+</div></div>
+<footer class="wrap"><p><b>A thinking tool, not an oracle.</b> Verdict scores how clearly you've thought through an idea, using your own ratings and simple checks on how specific your answers are. It can't know your market. A high score means "ready to test with real customers", not "guaranteed to work".</p>
+<p class="mono" style="margin-top:10px">No cookies · no analytics · no fonts loaded · Content-Security-Policy: connect-src 'none'</p></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- privacy proof ---------- */
+let blocked = 0; const base = performance.getEntriesByType("resource").length;
+const paintNet = () => { const n = performance.getEntriesByType("resource").length - base; $("#netc").textContent = (n + blocked) ? `● ${n} requests · ${blocked} blocked` : "● 0 network requests"; $("#netc").style.color = (n + blocked) ? "var(--crit)" : ""; };
+document.addEventListener("securitypolicyviolation", () => { blocked++; paintNet(); }); setInterval(paintNet, 1500);
+
+/* ---------- the framework ---------- */
+const MAPS = [
+  { id: "pain", name: "Pain", q: "What hurts, how often, and what does it cost today?", neg: "What pain will you ignore, even if users ask for it?",
+    fields: [
+      { id: "pain", t: "text", l: "The pain, in the customer's own words", h: "Quote it the way they'd say it to a friend, not the way you'd pitch it." },
+      { id: "work", t: "text", l: "What they do about it today", h: "The workaround, the tool, the spreadsheet, the person they pay." },
+      { id: "freq", t: "scale", l: "How often it hurts", o: ["Once a year", "A few times a year", "Monthly", "Weekly", "Daily"] },
+      { id: "int", t: "scale", l: "How badly", o: ["Mild annoyance", "Nice to fix", "Real cost", "Losing money or sleep", "Hair on fire"] },
+      { id: "spend", t: "scale", l: "What they already spend on the workaround", o: ["Nothing", "A little time", "Lots of time", "Some money", "Real budget"] } ] },
+  { id: "person", name: "Person", q: "Exactly who, in which moment?", neg: "Who are you deliberately NOT building for, and why?",
+    fields: [
+      { id: "who", t: "text", l: "Exactly who", h: "Role + context + the trigger moment. \"Solo CAs during GST filing week\", not \"businesses\"." },
+      { id: "anti", t: "text", l: "Who it's not for", h: "Name at least two groups you'll turn away, and why. This is where focus comes from.", not: true },
+      { id: "reach", t: "scale", l: "Could you name real people who fit?", o: ["Not one", "A couple", "About 10", "About 50", "100+"] } ] },
+  { id: "promise", name: "Promise", q: "What do you promise, in one line?", neg: "What will you NOT do, so the promise stays sharp?",
+    fields: [
+      { id: "line", t: "text", l: "The one-line promise", h: "\"We help [who] [do what] without [the pain].\" Hint: a frame people feel, not a feature list." },
+      { id: "nodo", t: "text", l: "What you won't do", h: "Features, segments or claims you're leaving out on purpose.", not: true },
+      { id: "diff", t: "scale", l: "How different does it feel from what exists?", o: ["Same as everyone", "Slightly better", "Clearly better", "Different frame", "Only one of its kind"] } ] },
+  { id: "proof", name: "Proof", q: "Why now, why you, and what evidence do you have?", neg: "What evidence would prove you wrong, and have you looked for it?",
+    fields: [
+      { id: "why", t: "text", l: "Why now", h: "What changed (tech, regulation, behaviour) that makes this possible or urgent now?" },
+      { id: "edge", t: "text", l: "Why you", h: "Access, data, distribution or insight others don't have. \"We use AI\" isn't an edge." },
+      { id: "ev", t: "scale", l: "Strongest evidence so far", o: ["Just my opinion", "Friends like it", "10+ interviews", "Waitlist or LOIs", "People paying"] } ] },
+  { id: "path", name: "Path", q: "How do the first 100 users find you?", neg: "Which channels will you NOT use, even if competitors do?",
+    fields: [
+      { id: "chan", t: "text", l: "Your first channel", h: "Where they already gather: a community, a marketplace, a partner, a search term." },
+      { id: "first", t: "text", l: "Your first 100 users", h: "Names, groups or a concrete plan. Specific beats big." },
+      { id: "cost", t: "scale", l: "Cost to reach them", o: ["Paid ads only", "Expensive sales", "Content over months", "Warm communities", "They come to me"] } ] },
+  { id: "price", name: "Price", q: "Who pays, how much, for what unit of value?", neg: "Below what price will you NOT sell, and who will you NOT discount for?",
+    fields: [
+      { id: "amt", t: "text", l: "Price and pricing unit", h: "e.g. \"₹1,999 per seat per month\" or \"$0.40 per document\"." },
+      { id: "payer", t: "text", l: "Who pays vs who uses", h: "If they're different people, say both." },
+      { id: "wtp", t: "scale", l: "Evidence they'll pay", o: ["None", "They said they would", "Asked about price", "Pre-orders or LOIs", "Already paying"] } ] },
+  { id: "dur", name: "Durability", q: "Why does this survive when the models get better?", neg: "When will you stop? Write the kill criteria now.",
+    fields: [
+      { id: "risk", t: "text", l: "Riskiest assumption", h: "The one belief that, if wrong, sinks the whole thing." },
+      { id: "kill", t: "text", l: "Kill criteria", h: "A number and a date: \"If fewer than 5 of 10 pilots renew by March, we stop.\"", not: true },
+      { id: "moat", t: "scale", l: "If a model provider ships this as a feature tomorrow…", o: ["We're gone", "Hurts badly", "We'd survive", "Workflow keeps us", "Data + trust keep us"] } ] },
+];
+
+const VAGUE = /\b(everyone|anyone|all users|all businesses|users|people|businesses|companies|smbs?|everybody|world|anybody|the masses|all kinds?)\b/gi;
+const textQ = (s, opts = {}) => {
+  s = (s || "").trim(); if (!s) return 0;
+  let q = Math.min(1, s.length / 110);
+  if (/\d/.test(s)) q += .2;
+  const vague = (s.match(VAGUE) || []).length;
+  q -= Math.min(.6, vague * (opts.strict ? .35 : .15));
+  if (opts.multi && s.split(/[,;\n]|\band\b/).filter(x => x.trim().length > 3).length >= 2) q += .15;
+  return Math.max(0, Math.min(1, q));
+};
+const S = {}; MAPS.forEach(m => m.fields.forEach(f => S[f.id] = f.t === "scale" ? 0 : ""));
+const sc = id => S[id] || 0;
+const clamp5 = x => Math.max(0, Math.min(5, x));
+
+function scores() {
+  const T = (id, o) => textQ(S[id], o) * 5;
+  const r = {
+    pain: .2 * T("pain") + .1 * T("work") + .25 * sc("freq") + .3 * sc("int") + .15 * sc("spend"),
+    person: .35 * T("who", { strict: true }) + .35 * T("anti", { multi: true }) + .3 * sc("reach"),
+    promise: .3 * T("line", { strict: true }) + .25 * T("nodo", { multi: true }) + .45 * sc("diff"),
+    proof: .15 * T("why") + .3 * T("edge") * (/^\s*(we use )?ai\b/i.test(S.edge) ? .3 : 1) + .55 * sc("ev"),
+    path: .35 * T("chan") + .3 * T("first") + .35 * sc("cost"),
+    price: .3 * (/\d/.test(S.amt) ? 5 : 0) * Math.min(1, (S.amt || "").length / 12) + .2 * T("payer") + .5 * sc("wtp"),
+    dur: .25 * T("risk") + .3 * T("kill") * (/\d/.test(S.kill) ? 1 : .55) + .45 * sc("moat"),
+  };
+  for (const k in r) r[k] = Math.round(clamp5(r[k]) * 10) / 10;
+  return r;
+}
+const filled = () => Object.keys(S).some(k => S[k]);
+
+/* ---------- advice ---------- */
+const FIX = {
+  pain: { h: "Find a pain that hurts more often, or hurts more.", d: "Weak pain is the most common reason good products die. Look for the moment it hurts most: deadlines, money moving, a boss watching. If people aren't already paying for a workaround, they won't pay for you.", a: "\"Walk me through the last time this happened. What did it cost you?\" Ask 10 people. Listen for numbers." },
+  person: { h: "Narrow the person until you can name them.", d: "\"Everyone\" isn't a market. Pick a role, a context and a trigger moment. Then write who you'll turn away: big companies, tinkerers, people who want full autopilot. Saying no is what makes the yes believable.", a: "\"Who would be annoyed if we built exactly this?\" They're your anti-persona. Write them down." },
+  promise: { h: "Change the frame, not the feature list.", d: "The same capability can be a commodity or a must-have depending on the story. \"An AI agent that does tasks\" is a feature. \"A buddy that sits next to your cursor while you work\" is a relationship. Find the frame your person already feels.", a: "Write 20 one-liners. Strike every one a competitor could also say." },
+  proof: { h: "Get evidence before you get code.", d: "Opinions, even enthusiastic ones, aren't proof. Move up the ladder: interviews → waitlist → letters of intent → pre-payment. And make sure your edge isn't \"we use AI\". Everyone can.", a: "\"Would you pay ₹X today to be first?\" Count the people who actually do." },
+  path: { h: "Find where your first 100 already gather.", d: "If paid ads are your only channel, your unit economics will decide your fate before your product does. Find the community, partner or search term where your person already is, and go there in person.", a: "List 3 places where 50+ of your exact users talk to each other this week." },
+  price: { h: "Put a number on it and test it.", d: "Pricing is the most honest form of customer research. Pick a unit that grows with the value you create (per seat, per document, per filing) and ask for money early. If the user and the payer are different people, design for the payer too.", a: "Show two prices to two groups. The difference in sign-ups is your answer." },
+  dur: { h: "Build what survives better models.", d: "Thin wrappers die when the model gets better. Durable AI products own a workflow, proprietary data, trust or distribution. And decide now what result makes you stop. Without kill criteria, sunk cost decides for you.", a: "\"If a model provider ships our core feature next month, what's left?\" If the answer is nothing, reshape." },
+};
+const NAMES = Object.fromEntries(MAPS.map(m => [m.id, m.name]));
+
+function verdict(r) {
+  const v = Object.values(r), avg = v.reduce((a, b) => a + b, 0) / v.length, min = Math.min(...v);
+  let kind, word, why;
+  if (avg >= 3.6 && min >= 2.6 && r.proof >= 3) { kind = "build"; word = "Build."; why = "The idea is sharp on every lens, and you have real evidence. Build the smallest version that tests your riskiest assumption, and hold yourself to your kill criteria."; }
+  else if (avg >= 2.4) { kind = "reshape"; word = "Reshape."; why = "There's something here, but the weakest lenses will sink it as it stands. Don't write code yet. Change the person, the frame or the proof first, then score it again."; }
+  else { kind = "park"; word = "Park it."; why = "Too much is still unclear to build safely. That's not a no; it's a not yet. Spend two weeks on the weakest lenses with real customers, then come back."; }
+  return { kind, word, why, avg: Math.round(avg * 10) / 10, min };
+}
+const status = x => x >= 3.6 ? { c: "var(--good)", i: "✓", t: "Strong" } : x >= 2.6 ? { c: "var(--warn)", i: "!", t: "Shaky" } : { c: "var(--crit)", i: "✕", t: "Weak" };
+
+function positioning() {
+  const g = k => (S[k] || "").trim().replace(/\.$/, "");
+  if (!g("who") && !g("line")) return "";
+  const anti = g("anti").replace(/^not for\s*/i, "");
+  return `For <b>${esc(g("who") || "[exactly who]")}</b>: ${esc(g("line") || "[one-line promise]")}. Instead of <b>${esc(g("work") || "[today's workaround]")}</b>. And it's <b>not</b> for ${esc(anti || "[who you'll turn away]")}.`;
+}
+
+/* ---------- render ---------- */
+function renderMaps() {
+  $("#maps").innerHTML = MAPS.map((m, i) => `<section class="map"><div class="mh"><span class="n">${String(i + 1).padStart(2, "0")}</span><h2>${m.name}</h2><p>${m.q}</p><div class="neg"><b>The negative-space question</b>${m.neg}</div></div><div class="fields">${m.fields.map(f => f.t === "text"
+    ? `<div class="f${f.not ? " not" : ""}"><label for="f_${f.id}">${f.l}</label><small>${f.h}</small><textarea id="f_${f.id}" data-f="${f.id}" rows="2">${esc(S[f.id])}</textarea></div>`
+    : `<div class="f"><label>${f.l}</label><div class="scale" role="group" aria-label="${esc(f.l)}">${f.o.map((o, j) => `<button type="button" data-s="${f.id}" data-v="${j + 1}" aria-pressed="${S[f.id] === j + 1}"><span>${j + 1}</span>${o}</button>`).join("")}</div></div>`).join("")}</div></section>`).join("");
+}
+function renderReport() {
+  if (!filled()) { $("#report").innerHTML = `<div class="rh"><span class="n">08</span><h2>Your verdict.</h2></div><div class="empty">Fill in the seven maps above, or load an example, and your metric map appears here.</div>`; return; }
+  const r = scores(), V = verdict(r);
+  const weak = Object.entries(r).sort((a, b) => a[1] - b[1]).filter(([, x]) => x < 3.6).slice(0, 3);
+  const thr = 3.6 / 5 * 100;
+  let h = `<div class="rh"><span class="n">08</span><h2>Your verdict.</h2></div>
+  <div class="verdict"><div class="vbig"><span class="mono">Verdict</span><div class="vword ${V.kind}">${V.word}</div><p>${V.why}</p></div>
+  <div class="vstats mono"><div>Overall clarity<b>${V.avg.toFixed(1)} / 5</b></div><div>Weakest lens<b>${weak.length ? NAMES[weak[0][0]] : "None"}</b></div><div>Strongest lens<b>${NAMES[Object.entries(r).sort((a, b) => b[1] - a[1])[0][0]]}</b></div></div></div>
+  <h3>Metric map <span class="mono">clarity per lens, 0–5 · dashed line = build-ready (3.6)</span></h3>
+  <div class="chart" id="chart">${MAPS.map(m => { const x = r[m.id], s = status(x); return `<div class="row" data-tip="${esc(m.name)}: ${x.toFixed(1)} / 5 (${s.t}). ${esc(m.q)}"><span class="lab">${m.name}</span><div class="track"><div class="fill" style="width:${x / 5 * 100}%;background:${s.c}"></div><div class="thr" style="left:${thr}%"></div></div><span class="st"><i style="color:${s.c}">${s.i}</i>${x.toFixed(1)} · ${s.t}</span></div>`; }).join("")}
+    <div class="axis"><span></span><div class="ticks">${[0, 1, 2, 3, 4, 5].map(t => `<span style="left:${t * 20}%">${t}</span>`).join("")}</div><span></span></div>
+    <div class="legend mono"><span><b style="background:var(--good)"></b>✓ Strong ≥ 3.6</span><span><b style="background:var(--warn)"></b>! Shaky 2.6–3.5</span><span><b style="background:var(--crit)"></b>✕ Weak &lt; 2.6</span></div>
+    <details class="tbl"><summary class="mono">Show as table</summary><table><tr><th>Lens</th><th>Score</th><th>Status</th></tr>${MAPS.map(m => `<tr><td>${m.name}</td><td>${r[m.id].toFixed(1)}</td><td>${status(r[m.id]).t}</td></tr>`).join("")}</table></details>
+    <div class="tip" id="tip"></div></div>`;
+  if (weak.length) {
+    h += `<h3>What to change <span class="mono">your ${weak.length} weakest lens${weak.length > 1 ? "es" : ""}</span></h3>`;
+    h += weak.map(([k, x], i) => `<div class="fix"><span class="k">${String(i + 1).padStart(2, "0")}</span><div><h4>${NAMES[k]} · ${x.toFixed(1)}: ${FIX[k].h}</h4><p>${FIX[k].d}</p><div class="ask"><b>Try this:</b> ${esc(FIX[k].a)}</div></div></div>`).join("");
+  }
+  const pos = positioning();
+  if (pos) h += `<h3>Your positioning, drafted from your answers <span class="mono">edit until it sounds like a person</span></h3><div class="pos">${pos}</div>`;
+  const plan = weak.length ? weak.map(([k]) => FIX[k].a) : ["Build the smallest version that tests your riskiest assumption."];
+  h += `<h3>Your next 14 days <span class="mono">no code until day 10</span></h3><ol class="plan">
+    <li>Write the kill criteria as a number and a date, and share them with someone who'll hold you to them.</li>
+    <li>${esc(plan[0])}</li>
+    <li>${esc(plan[1] || "Run 10 problem interviews with people who match your exact person. Don't pitch; ask about the last time it hurt.")}</li>
+    <li>${esc(plan[2] || "Put a price in front of 20 people and ask for a pre-payment or a letter of intent.")}</li>
+    <li>Score this idea again. If it still says Reshape, change one lens at a time, not everything at once.</li></ol>`;
+  $("#report").innerHTML = h;
+  const chart = $("#chart"), tip = $("#tip");
+  chart.querySelectorAll(".row").forEach(row => {
+    row.addEventListener("mousemove", e => { const b = chart.getBoundingClientRect(); tip.textContent = row.dataset.tip; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX - b.left + 14, b.width - 290) + "px"; tip.style.top = (e.clientY - b.top + 14) + "px"; });
+    row.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+}
+
+function markdown() {
+  const r = scores(), V = verdict(r);
+  let md = `# Verdict: ${V.word}\n\n_Generated locally with Verdict. Overall clarity ${V.avg.toFixed(1)} / 5._\n\n${V.why}\n\n## Metric map\n\n| Lens | Score | Status |\n|---|---|---|\n`;
+  MAPS.forEach(m => md += `| ${m.name} | ${r[m.id].toFixed(1)} | ${status(r[m.id]).t} |\n`);
+  md += `\n## Your answers\n\n`;
+  MAPS.forEach(m => { md += `### ${m.name}\n_${m.q}_ · **Negative space:** ${m.neg}\n\n`; m.fields.forEach(f => md += `- **${f.l}:** ${f.t === "scale" ? (S[f.id] ? f.o[S[f.id] - 1] : "—") : (S[f.id] || "—")}\n`); md += "\n"; });
+  const pos = positioning().replace(/<\/?b>/g, "**"); if (pos) md += `## Positioning draft\n\n${pos.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')}\n`;
+  return md;
+}
+function council() {
+  const lines = MAPS.map(m => `${m.name.toUpperCase()}\n` + m.fields.map(f => `- ${f.l}: ${f.t === "scale" ? (S[f.id] ? f.o[S[f.id] - 1] : "not answered") : (S[f.id] || "not answered")}`).join("\n")).join("\n\n");
+  return `You are a panel of three people reviewing a startup idea: a skeptical seed investor, a customer who matches the target user, and a founder who has already failed at something similar. Each of you must disagree with at least one thing.
+
+THE IDEA, MAPPED ACROSS SEVEN LENSES
+${lines}
+
+1. Each panellist: give the single biggest reason this fails, in two sentences.
+2. Attack the "not for" answers. Is the focus real, or are they hiding from a harder segment?
+3. Rewrite the one-line promise three ways, each with a different emotional frame. No feature lists.
+4. Name the cheapest experiment that would prove or kill the riskiest assumption within 14 days.
+5. Verdict: build, reshape or park, with the one change that would most improve the odds.
+
+Rules: no generic advice. If an answer could apply to any startup, delete it and try again.`;
+}
+
+/* ---------- events ---------- */
+const refresh = () => renderReport();
+document.addEventListener("input", e => { if (e.target.dataset.f) { S[e.target.dataset.f] = e.target.value; refresh(); } });
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-s]"); if (!b) return;
+  const k = b.dataset.s, v = +b.dataset.v; S[k] = S[k] === v ? 0 : v;
+  b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(S[k] === +x.dataset.v)));
+  refresh();
+});
+const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200); };
+const copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); } catch (e) { const a = document.createElement("textarea"); a.value = txt; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); } toast(msg); };
+const load = d => { Object.keys(S).forEach(k => S[k] = typeof S[k] === "number" ? 0 : ""); Object.assign(S, d); renderMaps(); refresh(); };
+const GENERIC = { pain: "People waste time doing repetitive tasks on their computer.", work: "They do it manually.", freq: 4, int: 2, spend: 2,
+  who: "Everyone who uses a computer — students, professionals, businesses.", anti: "", reach: 2,
+  line: "An AI agent that does all your computer tasks for you.", nodo: "", diff: 2,
+  why: "AI agents are getting really good.", edge: "We use the latest AI models.", ev: 2,
+  chan: "Social media and ads.", first: "Post on Product Hunt and Twitter.", cost: 1,
+  amt: "Freemium, maybe $10/month", payer: "Users", wtp: 1,
+  risk: "That people want it.", kill: "", moat: 1 };
+const SHARP = { pain: "\"Filing week is hell. I'm copying numbers between Tally exports, bank statements and the GST portal for 60 clients until 2 a.m., and one typo means a notice.\"", work: "Excel macros, a junior on contract during filing season, and a lot of double-checking by hand.", freq: 4, int: 5, spend: 4,
+  who: "Solo and two-partner CA practices in India with 40–150 GST clients, in the 10 days before each filing deadline.", anti: "Not for large CA firms with in-house tech teams; not for businesses filing their own returns; not for anyone who wants full autopilot without reviewing what gets filed.", reach: 4,
+  line: "Your filing-week co-pilot: it sits next to your cursor, sees the portal you see, and does the copy-paste-reconcile while you review.", nodo: "We won't file without CA approval, won't do audits or tax advice, and won't build for enterprise firms in year one.", diff: 4,
+  why: "Screen-aware agents became reliable in 2026, and GST compliance volume keeps rising while CA headcount doesn't.", edge: "Two of us ran a 3-person CA practice for six years; we have 120 CA contacts and a reconciliation rulebook built from 4,000 real filings.", ev: 5,
+  chan: "CA WhatsApp groups and ICAI study-circle meetups in Pune and Ahmedabad.", first: "40 CAs from our own network, then referrals: every CA knows 10 more.", cost: 4,
+  amt: "₹1,999 per CA per month, billed for filing months", payer: "The CA pays; the CA (and their junior) uses it.", wtp: 4,
+  risk: "That CAs will trust an agent near a government portal, even with review.", kill: "If fewer than 5 of 10 paid pilots renew after the March filing cycle, we stop or pivot.", moat: 4 };
+$("#exG").addEventListener("click", () => { load(GENERIC); toast("Generic idea loaded. Scroll down for the verdict."); });
+$("#exS").addEventListener("click", () => { load(SHARP); toast("Same capability, reshaped. Scroll down for the verdict."); });
+$("#clr").addEventListener("click", () => load({}));
+$("#md").addEventListener("click", () => filled() ? copy(markdown(), "Report copied as Markdown") : toast("Fill in a few answers first"));
+$("#pr").addEventListener("click", () => window.print());
+$("#pp").addEventListener("click", () => { if (confirm("This copies your answers into a prompt for an AI model. Only paste it somewhere you're comfortable sharing your idea. Continue?")) copy(council(), "Council prompt copied, with your answers in it"); });
+
+renderMaps(); refresh(); paintNet();
+if (location.hash === "#generic") $("#exG").click();
+if (location.hash === "#reshaped") $("#exS").click();
+})();
+</script>
+</body>
+</html>
